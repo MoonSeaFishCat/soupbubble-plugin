@@ -1,7 +1,6 @@
 import plugin from '../../../lib/plugins/plugin.js'
-import puppeteer from '../../../lib/puppeteer/puppeteer.js'
 import * as Game from '../model/game.js'
-import { renderGame } from '../model/render.js'
+import { renderGame, renderHelp } from '../model/render.js'
 
 export class Soupbubble extends plugin {
   constructor() {
@@ -152,11 +151,7 @@ export class Soupbubble extends plugin {
 
   async help(e) {
     try {
-      const img = await puppeteer.screenshot('soupbubble-plugin', {
-        saveId: 'help',
-        imgType: 'png',
-        tplFile: './plugins/soupbubble-plugin/resources/html/help.html',
-      })
+      const img = await renderHelp()
       if (img) return e.reply(img)
       return e.reply('帮助图片渲染失败', true)
     } catch (err) {
