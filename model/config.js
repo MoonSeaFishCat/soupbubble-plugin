@@ -28,6 +28,14 @@ function readYaml(file) {
   }
 }
 
+function writeYaml(file, data) {
+  try {
+    fs.writeFileSync(file, YAML.stringify(data, { indent: 2, lineWidth: 0 }))
+  } catch (err) {
+    logger?.error(`[海龟汤] 写入配置失败 ${file}:`, err?.message || err)
+  }
+}
+
 class Config {
   constructor() {
     ensureUserConfig()
@@ -61,6 +69,38 @@ class Config {
   get(name = 'config') {
     if (!this.cache[name]) this.load(name)
     return this.cache[name]
+  }
+
+  /**
+   * 写入配置项（锅巴面板等外部调用）
+   * @param {string} key - 点分路径，如 'ai.apiKey'、'game.minPlayers'
+   * @param {*} value - 配置值
+   */
+  set(key, value) {
+    const name = 'config'
+    const userFile = path.join(USER_DIR, `${name}.yaml`)
+    const user = readYaml(userFile)
+    _.set(user, key, value)
+    writeYaml(userFile, user)
+    // 手动刷新缓存（chokidar 也会触发，但同步更新更及时）
+    const defaults = readYaml(path.join(DEFAULT_DIR, `${name}.yaml`))
+    this.cache[name] = _.merge({}, defaults, user)
+  }
+
+  /**
+   * 批量写入配置（锅巴面板保存时调用）
+   * @param {Record<string,*>} data - 键值对，键为点分路径
+   */
+  setAll(data) {
+    const name = 'config'
+    const userFile = path.join(USER_DIR, `${name}.yaml`)
+    const user = readYaml(userFile)
+    for (const [key, value] of Object.entries(data)) {
+      _.set(user, key, value)
+    }
+    writeYaml(userFile, user)
+    const defaults = readYaml(path.join(DEFAULT_DIR, `${name}.yaml`))
+    this.cache[name] = _.merge({}, defaults, user)
   }
 }
 
